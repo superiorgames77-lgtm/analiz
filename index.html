@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Satisfaction Analytics Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0f1e 0%, #1a1a2e 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ecf0f1;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            max-width: 1400px;
+            margin: 0 auto 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #00bfff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1em;
+            color: #bdc3c7;
+            margin-bottom: 5px;
+        }
+
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            max-width: 1400px;
+            margin: 0 auto 30px;
+        }
+
+        .metric-card {
+            background: rgba(52, 73, 94, 0.4);
+            border: 2px solid #00bfff;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-3px);
+            border-color: #00ff88;
+            box-shadow: 0 8px 25px rgba(0, 255, 136, 0.15);
+        }
+
+        .metric-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #00ff88;
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            font-size: 0.85em;
+            color: #95a5a6;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .charts-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-box {
+            background: rgba(52, 73, 94, 0.3);
+            border: 1px solid #00bfff;
+            border-radius: 12px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .chart-box h3 {
+            color: #00ff88;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        .satisfaction-bars {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            height: 220px;
+            margin-bottom: 15px;
+        }
+
+        .bar-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .bar {
+            width: 100%;
+            background: linear-gradient(180deg, #00bfff, #0080aa);
+            border-radius: 6px 6px 0 0;
+            transition: all 0.3s ease;
+            position: relative;
+            min-height: 5px;
+        }
+
+        .bar.critical {
+            background: linear-gradient(180deg, #ff4444, #cc0000);
+        }
+
+        .bar.best {
+            background: linear-gradient(180deg, #00ff88, #00cc66);
+        }
+
+        .bar:hover {
+            filter: brightness(1.2);
+            box-shadow: 0 5px 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: bold;
+            font-size: 0.9em;
+            color: #ecf0f1;
+            white-space: nowrap;
+        }
+
+        .bar-label {
+            font-size: 0.8em;
+            color: #95a5a6;
+            text-align: center;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+
+        .horizontal-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .h-bar-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .h-bar-label {
+            width: 70px;
+            font-size: 0.85em;
+            color: #95a5a6;
+            text-align: right;
+        }
+
+        .h-bar-container {
+            flex: 1;
+            height: 35px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .h-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00bfff, #0080aa);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 12px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .h-bar.critical {
+            background: linear-gradient(90deg, #ff4444, #cc0000);
+        }
+
+        .h-bar.best {
+            background: linear-gradient(90deg, #00ff88, #00cc66);
+        }
+
+        .cluster-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .cluster {
+            background: rgba(52, 73, 94, 0.2);
+            border: 2px solid #00bfff;
+            border-radius: 10px;
+            padding: 18px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .cluster:hover {
+            border-color: #00ff88;
+            box-shadow: 0 5px 15px rgba(0, 255, 136, 0.2);
+        }
+
+        .cluster-letter {
+            font-size: 2.2em;
+            font-weight: bold;
+            color: #00bfff;
+            margin-bottom: 8px;
+        }
+
+        .cluster-percentage {
+            font-size: 1.6em;
+            color: #00ff88;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .cluster-description {
+            font-size: 0.85em;
+            color: #bdc3c7;
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .cluster-rating {
+            font-size: 0.8em;
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            padding: 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .cluster.critical {
+            border-color: #ff4444;
+        }
+
+        .cluster.critical .cluster-letter {
+            color: #ff4444;
+        }
+
+        .cluster.critical .cluster-percentage {
+            color: #ff4444;
+        }
+
+        .insights-box {
+            background: rgba(0, 255, 136, 0.05);
+            border-left: 4px solid #00ff88;
+            padding: 25px;
+            margin-top: 30px;
+            border-radius: 10px;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .insights-box h3 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .insights-box ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .insights-box li {
+            padding: 12px 0 12px 28px;
+            color: #ecf0f1;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.1);
+            position: relative;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        .insights-box li:last-child {
+            border-bottom: none;
+        }
+
+        .insights-box li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #00ff88;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .footer {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 0.85em;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0, 255, 136, 0.1);
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .stat-box {
+            background: rgba(0, 255, 136, 0.08);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            color: #95a5a6;
+            margin-top: 15px;
+        }
+
+        .stat-box strong {
+            color: #00ff88;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.6em;
+            }
+
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+
+            .satisfaction-bars {
+                height: 150px;
+            }
+
+            .metric-value {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Анализ удовлетворённости сотрудников</h1>
+        <p>153 175 респондентов | 422 компании | РБК, июнь–октябрь 2025</p>
+    </div>
+
+    <div class="metrics-row">
+        <div class="metric-card">
+            <div class="metric-value">50.12%</div>
+            <div class="metric-label">Максимум 10/10</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">22.03%</div>
+            <div class="metric-label">Критичны к Q1_5</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">1.92x</div>
+            <div class="metric-label">Odds Ratio Q1_5</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">8%</div>
+            <div class="metric-label">Критическое недовольство</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-value">17%</div>
+            <div class="metric-label">Можно удержать</div>
+        </div>
+    </div>
+
+    <div class="charts-container">
+        <div class="chart-box">
+            <h3>🎯 Профиль удовлетворённости (5 аспектов)</h3>
+            <div class="satisfaction-bars">
+                <div class="bar-group">
+                    <div class="bar" style="height: 92.6%;">
+                        <div class="bar-value">7.61</div>
+                    </div>
+                    <div class="bar-label">Q1_1<br>Зарплата</div>
+                </div>
+                <div class="bar-group">
+                    <div class="bar" style="height: 93.8%;">
+                        <div class="bar-value">7.72</div>
+                    </div>
+                    <div class="bar-label">Q1_2<br>Условия</div>
+                </div>
+                <div class="bar-group">
+                    <div class="bar best" style="height: 100%;">
+                        <div class="bar-value">8.23</div>
+                    </div>
+                    <div class="bar-label">Q1_3<br>Карьера</div>
+                </div>
+                <div class="bar-group">
+                    <div class="bar" style="height: 95.7%;">
+                        <div class="bar-value">7.87</div>
+                    </div>
+                    <div class="bar-label">Q1_4<br>Менеджмент</div>
+                </div>
+                <div class="bar-group">
+                    <div class="bar critical" style="height: 81.7%;">
+                        <div class="bar-value">6.72</div>
+                    </div>
+                    <div class="bar-label">Q1_5<br>⚠️ Возможности</div>
+                </div>
+            </div>
+            <div class="stat-box">
+                <strong>Q1_5 разброс:</strong> 3.21 | <strong>Отставание:</strong> -1.51 от Q1_3 | <strong>Недовольных:</strong> 22%
+            </div>
+        </div>
+
+        <div class="chart-box">
+            <h3>⚡ Риск критического недовольства</h3>
+            <div class="horizontal-bars">
+                <div class="h-bar-group">
+                    <div class="h-bar-label">Q1_5</div>
+                    <div class="h-bar-container">
+                        <div class="h-bar critical" style="width: 100%;">1.92x</div>
+                    </div>
+                </div>
+                <div class="h-bar-group">
+                    <div class="h-bar-label">Q1_1</div>
+                    <div class="h-bar-container">
+                        <div class="h-bar" style="width: 80%;">1.54x</div>
+                    </div>
+                </div>
+                <div class="h-bar-group">
+                    <div class="h-bar-label">Q1_4</div>
+                    <div class="h-bar-container">
+                        <div class="h-bar" style="width: 76.6%;">1.47x</div>
+                    </div>
+                </div>
+                <div class="h-bar-group">
+                    <div class="h-bar-label">Q1_2</div>
+                    <div class="h-bar-container">
+                        <div class="h-bar" style="width: 72.4%;">1.39x</div>
+                    </div>
+                </div>
+                <div class="h-bar-group">
+                    <div class="h-bar-label">Q1_3</div>
+                    <div class="h-bar-container">
+                        <div class="h-bar best" style="width: 68.2%;">1.31x</div>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-box">
+                <strong>Парадокс:</strong> Q1_5 имеет слабейшую корреляцию (0.69), но максимальный предиктор недовольства
+            </div>
+        </div>
+    </div>
+
+    <div class="charts-container">
+        <div class="chart-box">
+            <h3>🏢 География: 422 компании</h3>
+            <div class="satisfaction-bars">
+                <div class="bar-group">
+                    <div class="bar best" style="height: 50%;">
+                        <div class="bar-value">118</div>
+                    </div>
+                    <div class="bar-label">Высокий<br>27.9%<br>(Q2 ≥ 9)</div>
+                </div>
+                <div class="bar-group">
+                    <div class="bar" style="height: 85%;">
+                        <div class="bar-value">247</div>
+                    </div>
+                    <div class="bar-label">Средний<br>58.5%<br>(7–9)</div>
+                </div>
+                <div class="bar-group">
+                    <div class="bar critical" style="height: 25%;">
+                        <div class="bar-value">57</div>
+                    </div>
+                    <div class="bar-label">Низкий<br>13.5%<br>(< 7)</div>
+                </div>
+            </div>
+            <div class="stat-box">
+                <strong>Разброс:</strong> 4.2–9.8 баллов | <strong>Критические:</strong> 9 компаний | <strong>Лидеры:</strong> 34 компании
+            </div>
+        </div>
+
+        <div class="chart-box">
+            <h3>👥 Четыре типа сотрудников</h3>
+            <div class="cluster-cards">
+                <div class="cluster">
+                    <div class="cluster-letter">A</div>
+                    <div class="cluster-percentage">47%</div>
+                    <div class="cluster-description">Максимально лояльные</div>
+                    <div class="cluster-rating">Q2: 9.7/10</div>
+                </div>
+                <div class="cluster">
+                    <div class="cluster-letter">B</div>
+                    <div class="cluster-percentage">28%</div>
+                    <div class="cluster-description">Умеренно довольные</div>
+                    <div class="cluster-rating">Q2: 7.5/10</div>
+                </div>
+                <div class="cluster critical">
+                    <div class="cluster-letter">C</div>
+                    <div class="cluster-percentage">17%</div>
+                    <div class="cluster-description">⚠️ Критичны к Q1_5</div>
+                    <div class="cluster-rating">Q2: 7.2/10</div>
+                </div>
+                <div class="cluster">
+                    <div class="cluster-letter">D</div>
+                    <div class="cluster-percentage">8%</div>
+                    <div class="cluster-description">Низкая удовлетворённость</div>
+                    <div class="cluster-rating">Q2: 3.1/10</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="insights-box">
+        <h3>💡 Ключевые выводы</h3>
+        <ul>
+            <li><strong>50% максимальной оценки</strong> указывает на эффект потолка и социальную желательность ответов</li>
+            <li><strong>Q1_5 — критический показатель:</strong> 22% недовольны, максимальный риск оттока (1.92x)</li>
+            <li><strong>Сегмент C (17%)</strong> можно удержать, если решить проблему с Q1_5</li>
+            <li><strong>Огромный разброс</strong> между компаниями: лучшие vs худшие — разница в 5+ баллов</li>
+            <li><strong>8% в критическом состоянии</strong> готовы уйти при первой возможности</li>
+            <li><strong>Не доверяйте средним:</strong> 8 баллов может скрывать половину довольных и четверть недовольных</li>
+        </ul>
+    </div>
+
+    <div class="footer">
+        <p>📊 Источник: Опрос РБК (июнь–октябрь 2025), 153 175 анкет, 422 компании</p>
+        <p>🔬 Методология: Логистическая регрессия, k-means кластеризация (p &lt; 0.001)</p>
+    </div>
+</body>
+</html>
